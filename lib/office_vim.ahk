@@ -9,7 +9,7 @@ class OfficeVim {
   ; true: OneNote / PowerPoint でキャレットがあるときだけ Vim を効かせる
   ; （PowerPoint で Vim がまったく効かない場合は false にする）
   static RequireCaret := true
-  static Version := "2026-12-19 #4"
+  static Version := "2026-12-19 #5"
 
   static TickInterval := 50
   static LastFg := 0

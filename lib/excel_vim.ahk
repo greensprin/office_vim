@@ -28,8 +28,11 @@ class ExcelVim {
 
   static Start() {
     HotIf(ExcelVim_GridCond)
+    ; キー名はホットキー名（ThisHotkey）からではなく、登録時に渡しておく。
+    ; vim_ahk が同じキーを「~j」などの名前で先に登録しているため、
+    ; ThisHotkey は「$j」ではなく「~j」になることがある。
     for name in this.KeyNames()
-      Hotkey("$" name, ExcelVim_OnKey)
+      Hotkey("$" name, ExcelVim_OnKey.Bind(name))
     Hotkey("$Esc", ExcelVim_OnEsc)
 
     HotIf(ExcelVim_ExcelCond)
@@ -70,10 +73,10 @@ class ExcelVim {
     return keys
   }
 
-  ; ホットキー名 → コマンド文字。割り当てが無ければ ""。
+  ; キー名（KeyNames の要素）→ コマンド文字。割り当てが無ければ ""。
   static KeyOf(hk) {
     static sym := Map("+4", "$", "+vkDB", "{", "+vkDD", "}", "vkBF", "/")
-    hk := LTrim(hk, "$")
+    hk := LTrim(hk, "$~*")
     if sym.Has(hk)
       return sym[hk]
     if RegExMatch(hk, "^Numpad(\d)$", &m)
@@ -401,7 +404,7 @@ class ExcelVim {
 ; Hotkey / HotIf / InputHook から呼ぶための関数
 ExcelVim_GridCond(*) => ExcelVim.GridActive()
 ExcelVim_ExcelCond(*) => ExcelVim.ExcelActive()
-ExcelVim_OnKey(hk) => ExcelVim.OnKey(hk)
+ExcelVim_OnKey(name, *) => ExcelVim.OnKey(name)
 ExcelVim_OnEsc(*) => ExcelVim.OnEsc()
 ExcelVim_OnCtrlBracket(*) => ExcelVim.OnCtrlBracket()
 ExcelVim_OnClipboardChange(*) => ExcelVim.OnClip()

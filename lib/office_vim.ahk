@@ -25,7 +25,31 @@ class OfficeVim {
   ; VimAhk(...) を作ったあとに呼ぶ
   static Start() {
     ExcelVim.Start()
+    Hotkey("^!+d", OfficeVim_Diagnose)   ; 診断（どのアプリでも）
     SetTimer(OfficeVim_Tick, this.TickInterval)
+  }
+
+  ; Ctrl+Alt+Shift+D：今の判定状態を表示する（不具合の調査用）
+  ; メッセージボックスの上で Ctrl+C を押すと、表示内容をコピーできる。
+  static Diagnose() {
+    info := this.GuiThreadInfo()
+    root := info.focus ? DllCall("GetAncestor", "Ptr", info.focus, "UInt", 2, "Ptr") : 0
+    fgClass := this.ClassOf(DllCall("GetForegroundWindow", "Ptr"))
+    msg := "AutoHotkey: " A_AhkVersion " (" (A_PtrSize * 8) "bit)"
+      . "`nOffice Vim 有効: " (Vim.Enabled ? "はい" : "いいえ（一時停止中）")
+      . "`n前面ウィンドウのクラス: " fgClass
+      . "`nフォーカスのクラス: " this.ClassOf(info.focus)
+      . "`nフォーカスの最上位ウィンドウ: " this.ClassOf(root)
+      . "`nキャレット: " (info.caret ? "あり" : "なし")
+      . "`n--- Excel ---"
+      . "`n判定: " ExcelVim.FocusKind()
+      . "`nVim 操作が効く状態: " (ExcelVim.GridActive() ? "はい" : "いいえ")
+      . "`nモード: " ExcelVim.Mode
+      . "`nリボン操作中扱いの残り: " Max(0, ExcelVim.BypassUntil - A_TickCount) " ms"
+      . "`n--- vim_ahk（OneNote / PowerPoint）---"
+      . "`n対象アプリ: " (this.InVimApp() ? "はい" : "いいえ")
+      . "`nモード: " Vim.State.Mode
+    MsgBox(msg, "Office Vim 診断")
   }
 
   ; vim_ahk の対象アプリ（キャレットの有無は見ない）にいるか
@@ -84,6 +108,7 @@ class OfficeVim {
 }
 
 OfficeVim_Tick() => OfficeVim.Tick()
+OfficeVim_Diagnose(*) => OfficeVim.Diagnose()
 
 OfficeVim_IsVimGroup(this) {
   if !OfficeVim.OrigIsVimGroup.Call(this)

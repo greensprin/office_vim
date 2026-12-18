@@ -30,6 +30,7 @@ Excel・OneNote・PowerPoint の中だけで、Vim 風のキー操作をする�
 | Esc / Ctrl+[ | ノーマルモードへ。そのとき日本語入力（IME）はオフになる |
 | Ctrl+Alt+Shift+S | 一時停止／再開（3 つのアプリすべて） |
 | Ctrl+Alt+Shift+V | 設定画面（vim_ahk のもの。保存先は `%AppData%\AutoHotkey\office_vim.ini`） |
+| Ctrl+Alt+Shift+D | 診断（今の判定状態を表示。うまく動かないときに使う） |
 
 - どのアプリも、切り替えたときはノーマルモードから始まります。
 - 今のモードは、タスクトレイのアイコンで分かります（ノーマル／挿入／ビジュアル／無効）。

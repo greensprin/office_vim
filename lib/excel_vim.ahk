@@ -15,7 +15,8 @@ class ExcelVim {
   static Count := ""          ; 回数指定（5j の 5）
   static LastIME := 0         ; セル編集を抜けたときの IME 状態（挿入モードに戻るときに復元）
   static GuardUntil := 0      ; i/a/s を押した直後、Excel が編集に入るまで待つ時間
-  static BypassUntil := 0     ; Alt / F10（リボンのキーヒント）を押したあと、何もしない時間
+  static BypassUntil := 0     ; Alt / F10 を単独で押したあと（リボンのキーヒント中）、何もしない時間
+  static AltAlone := false    ; Alt / F10 が、ほかのキーと組み合わせずに押されているか
   static LastKind := "none"
   static Linewise := false    ; 直前のヤンクが行単位（yy / V→y）か
   static YankAt := 0
@@ -35,10 +36,14 @@ class ExcelVim {
 
     OnClipboardChange(ExcelVim_OnClipboardChange)
 
-    ; Alt / F10 を押したことだけを知るための監視（キーは一切止めない）
+    ; Alt / F10 が「単独で」押されたこと（＝リボンのキーヒント）を知るための監視。
+    ; キーは一切止めない。Alt+Tab、Alt+` での IME 切り替え、Ctrl+Alt+Shift+D などの
+    ; 組み合わせは対象外。
     ih := InputHook("V L0 I")
+    ih.NotifyNonText := true
     ih.KeyOpt("{LAlt}{RAlt}{F10}", "N")
-    ih.OnKeyDown := ExcelVim_OnMonitorKey
+    ih.OnKeyDown := ExcelVim_OnMonitorDown
+    ih.OnKeyUp := ExcelVim_OnMonitorUp
     ih.Start()
     this.Monitor := ih
   }
@@ -366,9 +371,23 @@ class ExcelVim {
       this.Linewise := false
   }
 
-  static OnMonitorKey() {
-    if WinActive("ahk_class XLMAIN")
-      this.BypassUntil := A_TickCount + 4000
+  static IsAltOrF10(vk) => (vk == 0x12 || vk == 0xA4 || vk == 0xA5 || vk == 0x79)
+
+  static OnMonitorDown(vk) {
+    ; Alt / F10 を押した直後は true。押している間にほかのキーが来たら false。
+    this.AltAlone := this.IsAltOrF10(vk)
+  }
+
+  static OnMonitorUp(vk) {
+    if !(this.AltAlone && this.IsAltOrF10(vk))
+      return
+    this.AltAlone := false
+    if !WinActive("ahk_class XLMAIN")
+      return
+    if (A_TickCount < this.BypassUntil)
+      this.BypassUntil := 0                    ; もう一度単独で押した → キーヒントが閉じる
+    else
+      this.BypassUntil := A_TickCount + 4000   ; キーヒントが開く
   }
 }
 
@@ -379,4 +398,5 @@ ExcelVim_OnKey(hk) => ExcelVim.OnKey(hk)
 ExcelVim_OnEsc(*) => ExcelVim.OnEsc()
 ExcelVim_OnCtrlBracket(*) => ExcelVim.OnCtrlBracket()
 ExcelVim_OnClipboardChange(*) => ExcelVim.OnClip()
-ExcelVim_OnMonitorKey(*) => ExcelVim.OnMonitorKey()
+ExcelVim_OnMonitorDown(ih, vk, sc) => ExcelVim.OnMonitorDown(vk)
+ExcelVim_OnMonitorUp(ih, vk, sc) => ExcelVim.OnMonitorUp(vk)

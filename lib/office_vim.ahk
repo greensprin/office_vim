@@ -9,7 +9,7 @@ class OfficeVim {
   ; true: OneNote / PowerPoint でキャレットがあるときだけ Vim を効かせる
   ; （PowerPoint で Vim がまったく効かない場合は false にする）
   static RequireCaret := true
-  static Version := "2026-12-19 #3"
+  static Version := "2026-12-19 #4"
 
   static TickInterval := 50
   static LastFg := 0
@@ -35,9 +35,13 @@ class OfficeVim {
   static Diagnose() {
     info := this.GuiThreadInfo()
     root := info.focus ? DllCall("GetAncestor", "Ptr", info.focus, "UInt", 2, "Ptr") : 0
-    fgClass := this.ClassOf(DllCall("GetForegroundWindow", "Ptr"))
+    fg := DllCall("GetForegroundWindow", "Ptr")
+    fgClass := this.ClassOf(fg)
+    fgElevated := "不明"
+    try fgElevated := this.IsElevated(WinGetPID("ahk_id " fg))
     msg := "Office Vim 版: " this.Version
-      . "`nAutoHotkey: " A_AhkVersion " (" (A_PtrSize * 8) "bit)"
+      . "`nAutoHotkey: " A_AhkVersion " (" (A_PtrSize * 8) "bit)、管理者として実行: " (A_IsAdmin ? "はい" : "いいえ")
+      . "`n前面アプリが管理者として実行: " fgElevated
       . "`nOffice Vim 有効: " (Vim.Enabled ? "はい" : "いいえ（一時停止中）")
       . "`n前面ウィンドウのクラス: " fgClass
       . "`nフォーカスのクラス: " this.ClassOf(info.focus)
@@ -49,6 +53,7 @@ class OfficeVim {
       . "`nモード: " ExcelVim.Mode
       . "`nリボン操作中扱いの残り: " Max(0, ExcelVim.BypassUntil - A_TickCount) " ms"
       . "`n最後にリボン操作中になったきっかけ: " ExcelVim.BypassInfo
+      . "`n最後に受け取ったキー: " ExcelVim.LastKeyInfo
       . "`n--- vim_ahk（OneNote / PowerPoint）---"
       . "`n対象アプリ: " (this.InVimApp() ? "はい" : "いいえ")
       . "`nモード: " Vim.State.Mode
@@ -89,6 +94,25 @@ class OfficeVim {
       }
       Vim.State.StatusCheck()
     }
+  }
+
+  ; そのプロセスが管理者として（昇格して）動いているか。
+  ; 管理者で動いているアプリには、普通に起動した AutoHotkey のキー操作が届かない。
+  static IsElevated(pid) {
+    h := DllCall("OpenProcess", "UInt", 0x1000, "Int", 0, "UInt", pid, "Ptr")  ; PROCESS_QUERY_LIMITED_INFORMATION
+    if !h
+      return "不明"
+    res := "取得できない（管理者として実行中の可能性あり）"
+    tok := 0
+    if DllCall("advapi32\OpenProcessToken", "Ptr", h, "UInt", 0x0008, "Ptr*", &tok) {  ; TOKEN_QUERY
+      buf := Buffer(4, 0)
+      ret := 0
+      if DllCall("advapi32\GetTokenInformation", "Ptr", tok, "Int", 20, "Ptr", buf, "UInt", 4, "UInt*", &ret)  ; TokenElevation
+        res := NumGet(buf, 0, "UInt") ? "はい" : "いいえ"
+      DllCall("CloseHandle", "Ptr", tok)
+    }
+    DllCall("CloseHandle", "Ptr", h)
+    return res
   }
 
   ; 前面のスレッドで、フォーカスのあるウィンドウとキャレットのあるウィンドウ

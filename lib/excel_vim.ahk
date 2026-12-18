@@ -18,6 +18,7 @@ class ExcelVim {
   static BypassUntil := 0     ; Alt / F10 を単独で押したあと（リボンのキーヒント中）、何もしない時間
   static AltAlone := false    ; Alt / F10 が、ほかのキーと組み合わせずに押されているか
   static BypassInfo := "まだ無し"  ; 診断用：最後に「リボン操作中」になったきっかけ
+  static LastKeyInfo := "まだ無し" ; 診断用：最後に受け取ったキー
   static LastKind := "none"
   static Linewise := false    ; 直前のヤンクが行単位（yy / V→y）か
   static YankAt := 0
@@ -163,6 +164,7 @@ class ExcelVim {
   static OnKey(hk) {
     Critical("On")
     k := this.KeyOf(hk)
+    this.LastKeyInfo := hk " → 「" k "」（" FormatTime(, "HH:mm:ss") "）"
     if (k == "") {
       this.Reset()
       return

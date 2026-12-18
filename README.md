@@ -15,9 +15,10 @@ Excel・OneNote・PowerPoint の中だけで、Vim 風のキー操作をする�
 2. このフォルダーを好きな場所に置く（Git で管理する場合は `git clone`）。
 3. **最初に文法チェックをする**（PowerShell で、このフォルダーに移動してから）：
    ```powershell
-   & "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut /Validate office_vim.ahk; $LASTEXITCODE
+   & "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /ErrorStdOut /Validate office_vim.ahk 2>&1 | Out-String; "exit=$LASTEXITCODE"
    ```
-   `0` だけが表示されれば OK。エラーが出たら、その内容を Claude Code に貼ってください。
+   `exit=0` だけが表示されれば OK。エラーが出たら、その内容を Claude Code に貼ってください。
+   （`| Out-String` を付けないと、PowerShell が AutoHotkey の終了を待たずに進み、結果が表示されません）
 4. `office_vim.ahk` をダブルクリックして起動する。タスクトレイに Vim のアイコンが出ます。
 5. 慣れたら、ログイン時に自動で起動させる：`Win+R` → `shell:startup` で開いたフォルダーに、
    `office_vim.ahk` のショートカットを置く。

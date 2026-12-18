@@ -17,6 +17,7 @@ class ExcelVim {
   static GuardUntil := 0      ; i/a/s を押した直後、Excel が編集に入るまで待つ時間
   static BypassUntil := 0     ; Alt / F10 を単独で押したあと（リボンのキーヒント中）、何もしない時間
   static AltAlone := false    ; Alt / F10 が、ほかのキーと組み合わせずに押されているか
+  static BypassInfo := "まだ無し"  ; 診断用：最後に「リボン操作中」になったきっかけ
   static LastKind := "none"
   static Linewise := false    ; 直前のヤンクが行単位（yy / V→y）か
   static YankAt := 0
@@ -379,15 +380,19 @@ class ExcelVim {
   }
 
   static OnMonitorUp(vk) {
-    if !(this.AltAlone && this.IsAltOrF10(vk))
+    ; ホットキーに使われたキー（Ctrl+Alt+Shift+D の D など）は監視に届かないことがあるので、
+    ; 「直前に押されたキーが Alt / F10 自身か」も確かめる。
+    if !(this.AltAlone && this.IsAltOrF10(vk) && A_PriorKey ~= "^(LAlt|RAlt|Alt|F10)$")
       return
     this.AltAlone := false
     if !WinActive("ahk_class XLMAIN")
       return
     if (A_TickCount < this.BypassUntil)
       this.BypassUntil := 0                    ; もう一度単独で押した → キーヒントが閉じる
-    else
+    else {
       this.BypassUntil := A_TickCount + 4000   ; キーヒントが開く
+      this.BypassInfo := A_PriorKey " を単独で押した（" FormatTime(, "HH:mm:ss") "）"
+    }
   }
 }
 

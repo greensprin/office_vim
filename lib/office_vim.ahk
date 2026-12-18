@@ -9,6 +9,7 @@ class OfficeVim {
   ; true: OneNote / PowerPoint でキャレットがあるときだけ Vim を効かせる
   ; （PowerPoint で Vim がまったく効かない場合は false にする）
   static RequireCaret := true
+  static Version := "2026-12-19 #3"
 
   static TickInterval := 50
   static LastFg := 0
@@ -35,7 +36,8 @@ class OfficeVim {
     info := this.GuiThreadInfo()
     root := info.focus ? DllCall("GetAncestor", "Ptr", info.focus, "UInt", 2, "Ptr") : 0
     fgClass := this.ClassOf(DllCall("GetForegroundWindow", "Ptr"))
-    msg := "AutoHotkey: " A_AhkVersion " (" (A_PtrSize * 8) "bit)"
+    msg := "Office Vim 版: " this.Version
+      . "`nAutoHotkey: " A_AhkVersion " (" (A_PtrSize * 8) "bit)"
       . "`nOffice Vim 有効: " (Vim.Enabled ? "はい" : "いいえ（一時停止中）")
       . "`n前面ウィンドウのクラス: " fgClass
       . "`nフォーカスのクラス: " this.ClassOf(info.focus)
@@ -46,6 +48,7 @@ class OfficeVim {
       . "`nVim 操作が効く状態: " (ExcelVim.GridActive() ? "はい" : "いいえ")
       . "`nモード: " ExcelVim.Mode
       . "`nリボン操作中扱いの残り: " Max(0, ExcelVim.BypassUntil - A_TickCount) " ms"
+      . "`n最後にリボン操作中になったきっかけ: " ExcelVim.BypassInfo
       . "`n--- vim_ahk（OneNote / PowerPoint）---"
       . "`n対象アプリ: " (this.InVimApp() ? "はい" : "いいえ")
       . "`nモード: " Vim.State.Mode

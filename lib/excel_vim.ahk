@@ -228,7 +228,7 @@ class ExcelVim {
         Send("^{PgUp " n "}")
 
       ; ---- 挿入モード（セル編集）へ
-      case "i", "a":
+      case "i", "a", "A":
         this.EnterInsert("{F2}")
       case "s":
         this.EnterInsert("{BS}")
